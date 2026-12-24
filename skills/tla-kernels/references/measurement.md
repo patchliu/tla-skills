@@ -12,6 +12,8 @@ python scripts/bench.py projection --shape 1024,1024,128 --out projection.json
 
 命令在技能目录运行。向量输入为 FP32 [rows,N]，矩阵输入为 BF16 [M,K] 和 [N,K]。Softmax 的 N 为 64 到 1024 的 2 次幂，TopK 的 N 为 64 到 4096 的 2 次幂且 K∈{8,16,32,64}，仅返回值。GEMM 支持任意正 M，N 和 K 为 64 的倍数。projection 要求 M、N 为 64 的倍数，K 固定 128。超出范围必须先实现并验证尾路径。
 
+Softmax 在行数允许时加入常数、交替 ±80 和单尖峰行。CPU 用 FP64 求 Softmax，再舍入到 FP32。每个候选首次检查的最大绝对误差和最大行和偏差保存在 JSON 的 `candidates` 下，后者阈值为 3e-4。
+
 脚本对每个候选用独立 CPU reference 比对，预填输出，核对输入未变。计时复用输入和独立预分配输出。每个候选的 first_call_ms 包含首次调用与同步，可能命中缓存。warmup 后采集 5 个随机顺序的调优块，各自选中位最快者。再用独立的 12 轮 AB/BA 测量，每轮每边默认 20 次。脚本中 grid、tile、指令路径只是小范围搜索。若项目中有更快且等价的 Triton 实现，应把它也纳入基线。
 
 ### 对自己的算子复用计时

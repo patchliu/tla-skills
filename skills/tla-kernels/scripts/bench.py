@@ -53,7 +53,10 @@ def make_data(torch, op, shape, seed):
             if m > 2:
                 x[2].fill_(-float("inf"))
             return (x,), x.topk(shape[2]).values, (0, 0)
-        return (x,), x.softmax(-1), (3e-4, 2e-6)
+        if m > 2:
+            x[2].zero_()
+            x[2, n // 2] = 16.0
+        return (x,), x.double().softmax(-1).float(), (3e-4, 2e-6)
     k = shape[2]
     a = torch.randn(m, k, generator=rng).bfloat16()
     b = torch.randn(n, k, generator=rng).bfloat16()
@@ -61,6 +64,13 @@ def make_data(torch, op, shape, seed):
     if op == "projection":
         return (a, b), torch.nn.functional.silu(ref), (1e-3, 3e-4)
     return (a, b), ref.bfloat16(), (0.008, 0.002)
+
+
+def softmax_errors(actual, reference, rtol):
+    row_error = (actual.double().sum(-1) - 1).abs().max().item()
+    if not row_error <= rtol:
+        raise AssertionError(f"softmax row sum error {row_error} exceeds {rtol}")
+    return {"max_abs_error": (actual - reference).abs().max().item(), "max_row_sum_error": row_error}
 
 
 def bind_device(kernel, blocks, *args, **options):
@@ -184,11 +194,15 @@ def run_case(torch, op, shape, device, args):
         fn()
         torch.npu.synchronize()
         first = (time.perf_counter() - start) * 1e3
-        torch.testing.assert_close(y.cpu(), ref, rtol=rtol, atol=atol)
+        actual = y.cpu()
+        torch.testing.assert_close(actual, ref, rtol=rtol, atol=atol)
         guard = storage[side]
         if not (guard[0].cpu().eq(-17).all() and guard[-1].cpu().eq(-17).all()):
             raise AssertionError(f"guard row overwritten by {side}/{label}")
-        timings[side + "/" + label] = {"first_call_ms": first, "tune_us": []}
+        metrics = {"first_call_ms": first, "tune_us": []}
+        if op == "softmax":
+            metrics.update(softmax_errors(actual, ref, rtol))
+        timings[side + "/" + label] = metrics
     for x, original in zip(inputs, cpu):
         torch.testing.assert_close(x.cpu(), original, rtol=0, atol=0)
     row = dict(op=op, shape=shape, accuracy="pass", candidates=timings)

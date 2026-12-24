@@ -60,7 +60,7 @@ tt.store(Y + r*256 + [0..255], arith.divf(p, splat(s)))
 
 **关键反例**。只看 TTAdapter 会误以为普通 Triton 少了融合。沿 `module.hivm.opt.mlir` 搜 `hivm_regbaseintrins.intr.hivm.vexpdif`，再查 LLVM，确认两条路径都能融合。下一步固定 grid 对比两种 TLA，另看普通 Triton 的规约链、同步、重复 load 和溢出回写。TLA 用先求倒数再乘，和原来的逐元素除法有舍入差异。用常数行、±80、尖峰分布检查最大误差与行和。全负无穷和 NaN 超出该例合同。
 
-在健康设备上用以下命令验收。正常计时脚本会独立选最快配置。若要量化指令收益，另用 [launches](../scripts/bench.py) 选同一 grid 的两个标签，例如 `grid=56,fused=False` 和 `grid=56,fused=True`，给两边独立输出并用 [compare](../scripts/measure.py) 交错计时。该消融回答融合在 TLA 内部的收益。TLA 与 Triton 的最终对照仍应各自调优。
+在健康设备上用以下命令验收。脚本默认只测自带两种前端。迁移真实业务时，用 [自定义计时方法](measurement.md) 把用户原内核也纳入对照。正常计时脚本会独立选最快配置。若要量化指令收益，另用 [launches](../scripts/bench.py) 选同一 grid 的两个标签，例如 `grid=56,fused=False` 和 `grid=56,fused=True`，给两边独立输出并用 [compare](../scripts/measure.py) 交错计时。该消融回答融合在 TLA 内部的收益。TLA 与 Triton 的最终对照仍应各自调优。
 
 ```bash
 python scripts/bench.py softmax --shape 127,256 --check-only
