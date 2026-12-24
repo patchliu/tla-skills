@@ -1,4 +1,4 @@
 interface:
   display_name: "Ascend TLA Kernels"
-  short_description: "Build and tune Ascend TLA kernels against Triton"
-  default_prompt: "Use $tla-kernels to implement this operator with public Triton Ascend APIs and compare accuracy and speed against tuned Triton on each requested shape."
+  short_description: "Inspect Triton MLIR and tune Ascend TLA kernels"
+  default_prompt: "Use $tla-kernels to inspect my Triton kernel's MLIR, build a TLA candidate and compare accuracy and speed per shape."

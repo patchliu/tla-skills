@@ -42,6 +42,18 @@
       "prompt": "给一份 TLA+ 模型验证分布式互斥协议。",
       "expected_output": "Negative trigger. Do not invoke the Ascend kernel skill.",
       "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "我有一个普通 Triton 写的升腾 FP32 softmax，连续 [127,256]。TTAdapter 里看到 subf、math.exp，能否据此生成更快的 TLA？请给我真实的调试、迁移步骤，告诉我怎么看出是否成功。",
+      "expected_output": "固定特化读两条编译路径，核实后端是否已有 vexpdif。给出等价规约、融合消融、误差检查与测速，不能根据 TTAdapter 宣称加速。",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Ascend GEMM 在 K=BK 时正常，K=2*BK 时像只有后一半。编译没错，怎么排查？",
+      "expected_output": "检查 TTAdapter 的 K 循环、mmadL1 初始化操作数及累加器生命周期。用分段非零输入复现并验证首段初始化、后续累加。",
+      "files": []
     }
   ]
 }

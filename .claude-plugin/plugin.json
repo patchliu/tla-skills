@@ -1,0 +1,8 @@
+{
+  "name": "tla-skills",
+  "author": {"name": "patchliu"},
+  "description": "Inspect Triton MLIR, build Ascend TLA kernels and measure them against tuned Triton.",
+  "version": "0.2.0",
+  "license": "MIT",
+  "repository": "https://github.com/patchliu/tla-skills"
+}

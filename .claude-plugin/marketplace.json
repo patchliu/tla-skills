@@ -1,0 +1,12 @@
+{
+  "name": "patchliu-skills",
+  "description": "Ascend NPU kernel development skills for Triton and TLA.",
+  "owner": {"name": "patchliu"},
+  "plugins": [
+    {
+      "name": "tla-skills",
+      "source": "./",
+      "description": "Inspect Triton MLIR and tune Ascend TLA kernels."
+    }
+  ]
+}

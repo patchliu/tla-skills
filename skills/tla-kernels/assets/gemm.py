@@ -14,12 +14,14 @@ def gemm(A, W, Y, tasks, N: tl.constexpr, K: tl.constexpr, BM: tl.constexpr, BN:
             m = t // (N // BN) * BM
             n = t % (N // BN) * BN
             acc = tla.alloc((BN // 16, BM // 16, 16, 16), tl.float32, space="l0c")
-            for k in range(0, K, BK):
-                a = tla.alloc((BK // 16, BM // 16, 16, 16), tl.bfloat16, space="l1")
-                b = tla.alloc((BK // 16, BN // 16, 16, 16), tl.bfloat16, space="l1")
-                tla.load_gm_to_l1(tla.view(A + m * K + k, (BM, BK), strides=(K, 1)), a)
-                tla.load_gm_to_l1(tla.view(W + n * K + k, (BN, BK), strides=(K, 1)), b)
-                tla.cube.mmad(a, b, acc, transpose_b=True, clear_accum=k == 0)
+            # This frontend needs a compile-time clear flag. Peel the first K tile.
+            for phase in tl.static_range(2):
+                for k in range(phase * BK, BK if phase == 0 else K, BK):
+                    a = tla.alloc((BK // 16, BM // 16, 16, 16), tl.bfloat16, space="l1")
+                    b = tla.alloc((BK // 16, BN // 16, 16, 16), tl.bfloat16, space="l1")
+                    tla.load_gm_to_l1(tla.view(A + m * K + k, (BM, BK), strides=(K, 1)), a)
+                    tla.load_gm_to_l1(tla.view(W + n * K + k, (BN, BK), strides=(K, 1)), b)
+                    tla.cube.mmad(a, b, acc, transpose_b=True, clear_accum=phase == 0)
             tla.store_l0c_to_gm(
                 acc,
                 tla.view(Y + m * N + n, (BM, BN), strides=(N, 1)),

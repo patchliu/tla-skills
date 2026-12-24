@@ -1,9 +1,9 @@
 ---
 name: tla-kernels
-description: Design, port, profile and tune high-performance Ascend NPU kernels with Triton Ascend TLA (triton.language.extra.tla). Use for TLA 算子开发、Triton 迁移与性能优化, Ascend 950 Cube/SIMD, Fixpipe, mixed pipelines, GEMM/MX, TopK, attention, GDN, dynamic shapes or a TLA versus Triton benchmark. Excludes TLA+ specifications.
+description: Port, debug and tune Ascend NPU kernels with Triton Ascend TLA. Use for 昇腾 TLA 算子开发、从 Triton 导出 MLIR 并迁移、TTIR/TTAdapter/HIVM 分析、Cube/SIMD 指令调优、GEMM、TopK、注意力或流水排障 on Ascend. Skip TLA+ and unrelated GPU tasks.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Ascend TLA kernel engineering
@@ -12,10 +12,12 @@ metadata:
 
 ## 先读哪一份
 
-从当前文件所在目录解析路径。按任务选一至两篇，在涉及具体指令时查 [指令与操作数](references/instructions.md)。
+从当前文件所在目录解析路径，用户项目里的命令保留其工作目录。按任务选一至两篇，在涉及具体指令时查 [指令与操作数](references/instructions.md)。
 
 | 任务或现象 | 从这里开始 | 可改造的完整核函数 |
 | --- | --- | --- |
+| 已有 Triton、打印 MLIR、按 IR 写 TLA、定位 pass | [从 MLIR 迁移](references/mlir.md) | [导出实际编译阶段](scripts/ir.py) |
+| 一条指令怎么选、如何验证融合或拆分 | [逐指令实验](references/labs.md) | [双路径离线编译](scripts/compile_examples.py) |
 | 环境、版本、编译失败、符号变动 | [主线与探测](references/toolchain.md) | [只读探针](scripts/probe.py) |
 | Softmax、Norm、融合、转置、尾块 | [SIMD 与数据布局](references/vector.md) | [寄存器 Softmax](assets/softmax.py) |
 | GEMM、GMM、MoE、W4、MX、decode | [Cube 调度](references/gemm.md) | [普通与双槽 GEMM](assets/gemm.py) |
@@ -24,6 +26,8 @@ metadata:
 | 跨核同步、流水、挂起、数值偶发错 | [流水与同步](references/pipeline.md) | [带 stage 的 SiLU](assets/projection.py) |
 | 编译次数、框架接入、权重缓存、graph | [运行时与测试](references/runtime.md) | [调度入口](scripts/bench.py) |
 | 压测、profiler、比较加速比 | [实验协议](references/measurement.md) | [交错计时](scripts/measure.py) |
+
+已有 Triton 时先选一个真实特化。用 TTIR 恢复索引与数学语义，用 TTAdapter 检查布局、搬运和规约，再写并列的 `@tla.jit` 源码。若只有后端日志，标出无法恢复的调用约束。不要把日志当作可执行输入。
 
 ## 开发循环
 
