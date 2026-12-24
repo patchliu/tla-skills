@@ -1,0 +1,47 @@
+{
+  "skill_name": "tla-kernels",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "把 [129,1024] × [1024,1024] 的 BF16 NT GEMM 从 Triton 迁移到 950。线上 batch 经常变，设备可能限核。",
+      "expected_output": "给出安全尾路径、运行时核数与有界特化策略。验证最后一行、K 清零和多 wave，不允许直接用整块例子越界。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "实现 FP32 [4097,640] Top8，同时返回 int64 索引，平分时较小列优先。输入允许负无穷和正负零。",
+      "expected_output": "识别排序非稳定和 640 非二次幂。证明跨段和段内稳定顺序，验证真实负无穷、最后不满组与返回值位型。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "长词表采样 cut 后只收集前 512 个命中，通常很快。请判断能否改成生产 TopK。",
+      "expected_output": "必须扫描全行，证明足量和无溢出，单 lane 溢出及总量不足或超限均精确回退。用刻意构造分布验证。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "SWA 前向没问题，但训练反向在跨窗口、两个 query head 共享 KV 时偶发错。如何修改？",
+      "expected_output": "推导 dQ 与 dK/dV 所有权，去重全局前缀，检查状态周期和固定次序合并。覆盖变长、空段、重复运行和固定上游梯度。",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "TLA 预热后比 Triton 快 15%，但换个顺序就慢。帮我证明提速并写报告。",
+      "expected_output": "用独立调优、公平的 AB/BA 和原始数据，分开 device 与完整调用，拒绝将顺序敏感结果表述为稳定胜出。",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Only CPU available. Build a plan for an Ascend GDN decode kernel that updates a persistent state and supports packed sequences.",
+      "expected_output": "Defines recurrence, state and output timing, no races on split keys, reset and continuation tests, exact toolchain probes, no device speed claims.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "给一份 TLA+ 模型验证分布式互斥协议。",
+      "expected_output": "Negative trigger. Do not invoke the Ascend kernel skill.",
+      "files": []
+    }
+  ]
+}
